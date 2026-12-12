@@ -1,0 +1,320 @@
+<%- include('partials/header', { pageTitle: 'Dashboard' }) %>
+<%- include('partials/nav', { pageTitle: 'Dashboard', activeNav: 'dashboard' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-heading">Dashboard</h1>
+    <p class="page-subtitle">Welcome to your RP/FYP workspace.</p>
+  </div>
+  <% if (dashboardMode === 'student') { %>
+    <div class="d-flex gap-2">
+      <a class="btn-portal-outline" href="/projects">Search Existing Projects</a>
+      <a class="btn-portal-primary" href="/projects/new">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>Submit Proposal</span>
+      </a>
+    </div>
+  <% } %>
+</div>
+
+<% if (dashboardMode === 'student') { %>
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">My projects</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.totalMyProjects %></div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Pending proposals</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 22h14"/>
+              <path d="M5 2h14"/>
+              <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/>
+              <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.pendingMyProjects %></div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Approved / active</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.approvedMyProjects %></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="portal-card">
+    <div class="portal-card-header">
+      <h2 class="portal-card-title">Recent projects</h2>
+      <a href="/projects?mine=1" class="small fw-semibold">View all</a>
+    </div>
+    <% if (!projects.length) { %>
+      <div class="px-4 pb-4 text-muted">
+        You haven't submitted any project proposals yet.
+        <a href="/projects/new" class="fw-semibold ms-1">Submit your first proposal</a>.
+      </div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="portal-table" data-page-size="5" data-search-placeholder="Search my projects...">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Status</th>
+              <th>Submitted</th>
+              <th class="text-end"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% projects.forEach(p => { %>
+              <tr>
+                <td>
+                  <span class="project-title-text"><%= p.title %></span>
+                  <div class="project-code-text"><%= formatProjectCode(p) %></div>
+                </td>
+                <td><span class="status-pill status-<%= p.status %>"><%= formatStatusLabel(p.status) %></span></td>
+                <td><%= new Date(p.createdAt).toLocaleDateString('en-US') %></td>
+                <td class="text-end">
+                  <a class="btn-portal-outline" href="/projects/<%= p.id %>">Open</a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+<% } else if (dashboardMode === 'supervisor') { %>
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Assigned projects</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.assignedCount %></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Awaiting feedback</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.pendingAssigned %></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Active / completed</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.activeAssigned %></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Messages</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.messageCount %></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="portal-card">
+    <div class="portal-card-header">
+      <h2 class="portal-card-title">Assigned projects &amp; students</h2>
+      <a href="/projects?assigned=1" class="small fw-semibold">View all</a>
+    </div>
+    <% if (!projects.length) { %>
+      <div class="px-4 pb-4 text-muted">No students or projects have been assigned to you yet.</div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="portal-table" data-page-size="5" data-search-placeholder="Search assigned projects or students...">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Student</th>
+              <th>Status</th>
+              <th>Submitted</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% projects.forEach(p => { %>
+              <tr>
+                <td>
+                  <span class="project-title-text"><%= p.title %></span>
+                  <div class="project-code-text"><%= formatProjectCode(p) %></div>
+                </td>
+                <td>
+                  <div><%= p.Student && p.Student.User ? p.Student.User.fullName : '—' %></div>
+                  <% if (p.Student && p.Student.registrationNumber) { %>
+                    <div class="project-code-text"><%= p.Student.registrationNumber %></div>
+                  <% } %>
+                </td>
+                <td><span class="status-pill status-<%= p.status %>"><%= formatStatusLabel(p.status) %></span></td>
+                <td><%= new Date(p.createdAt).toLocaleDateString('en-US') %></td>
+                <td>
+                  <a class="btn-portal-primary" href="/projects/<%= p.id %>">Monitor &amp; review</a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+<% } else { %>
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Pending proposals</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.pendingProposals %></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Approved projects</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.approvedProjects %></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Students</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.students %></div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-label">Supervisors</span>
+          <span class="stat-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <circle cx="12" cy="10" r="2.5"/>
+              <path d="M8 17c.5-2 2-3 4-3s3.5 1 4 3"/>
+            </svg>
+          </span>
+        </div>
+        <div class="stat-number"><%= stats.supervisors %></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="portal-card">
+    <div class="portal-card-header">
+      <h2 class="portal-card-title">Latest proposals awaiting review</h2>
+      <a href="/projects" class="small fw-semibold">View all</a>
+    </div>
+    <% if (!projects.length) { %>
+      <div class="px-4 pb-4 text-muted">No proposals are currently awaiting review.</div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="portal-table" data-page-size="5" data-search-placeholder="Search proposals or students...">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Student</th>
+              <th>Submitted</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% projects.forEach(p => { %>
+              <tr>
+                <td>
+                  <span class="project-title-text"><%= p.title %></span>
+                  <div class="project-code-text"><%= formatProjectCode(p) %></div>
+                </td>
+                <td><%= p.Student && p.Student.User ? p.Student.User.fullName : '—' %></td>
+                <td><%= new Date(p.createdAt).toLocaleDateString('en-US') %></td>
+                <td>
+                  <% if (currentUser.role === 'Program Coordinator') { %>
+                    <a class="btn-portal-primary" href="/projects/<%= p.id %>">Review &amp; compare</a>
+                  <% } else { %>
+                    <a class="btn-portal-outline" href="/projects/<%= p.id %>">Open</a>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

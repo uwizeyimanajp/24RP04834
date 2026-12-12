@@ -1,0 +1,105 @@
+<%- include('../partials/header', { pageTitle }) %>
+<%- include('../partials/nav', { pageTitle, activeNav }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-heading"><%= pageTitle %></h1>
+    <p class="page-subtitle"><%= pageSubtitle %></p>
+  </div>
+  <% if (currentUser.role === 'Student') { %>
+    <a class="btn-portal-primary" href="/projects/new">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      <span>Submit Proposal</span>
+    </a>
+  <% } %>
+</div>
+
+<div class="portal-card mb-4">
+  <div class="p-3 px-4 border-bottom bg-white">
+    <form action="/projects" method="GET" class="row g-2 align-items-center">
+      <% if (mineOnly) { %><input type="hidden" name="mine" value="1"><% } %>
+      <% if (assignedOnly) { %><input type="hidden" name="assigned" value="1"><% } %>
+      <div class="col-md-5">
+        <input class="form-control" id="projectsSearchInput" type="search" name="q" value="<%= search %>" placeholder="Auto-search by title, student, supervisor, or department...">
+      </div>
+      <div class="col-md-4">
+        <select class="form-select" name="status" onchange="this.form.submit()">
+          <option value="">All statuses</option>
+          <option value="pending" <%= statusFilter === 'pending' ? 'selected' : '' %>>Pending / Under Review</option>
+          <option value="approved" <%= statusFilter === 'approved' ? 'selected' : '' %>>Approved / Published</option>
+          <option value="changes_requested" <%= statusFilter === 'changes_requested' ? 'selected' : '' %>>Changes Requested</option>
+          <option value="rejected" <%= statusFilter === 'rejected' ? 'selected' : '' %>>Rejected</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn-portal-primary" type="submit">Search</button>
+        <a class="btn-portal-outline" href="<%= mineOnly ? '/projects?mine=1' : (assignedOnly ? '/projects?assigned=1' : '/projects') %>">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <% if (!projects.length) { %>
+    <div class="p-4 text-muted">No matching projects found.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="portal-table" data-search-input="#projectsSearchInput" data-page-size="10">
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Student</th>
+            <% if (currentUser.role !== 'Student') { %><th>Supervisor</th><% } %>
+            <th>Status</th>
+            <th>Submitted</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% projects.forEach(p => {
+            const sup = p.ProjectAssignments && p.ProjectAssignments[0] && p.ProjectAssignments[0].Supervisor;
+          %>
+            <tr>
+              <td>
+                <span class="project-title-text"><%= p.title %></span>
+                <div class="project-code-text">
+                  <%= formatProjectCode(p) %> · <%= p.Student && p.Student.Department ? p.Student.Department.name : '—' %>
+                </div>
+              </td>
+              <td>
+                <div><%= p.Student && p.Student.User ? p.Student.User.fullName : '—' %></div>
+                <% if (p.Student && p.Student.registrationNumber) { %>
+                  <div class="project-code-text"><%= p.Student.registrationNumber %></div>
+                <% } %>
+              </td>
+              <% if (currentUser.role !== 'Student') { %>
+                <td>
+                  <% if (sup && sup.User) { %>
+                    <div><%= sup.User.fullName %></div>
+                    <div class="project-code-text"><%= sup.staffNumber %></div>
+                  <% } else { %>
+                    <span class="text-muted">Unassigned</span>
+                  <% } %>
+                </td>
+              <% } %>
+              <td><span class="status-pill status-<%= p.status %>"><%= formatStatusLabel(p.status) %></span></td>
+              <td><%= new Date(p.createdAt).toLocaleDateString('en-US') %></td>
+              <td class="text-end">
+                <% if (currentUser.role === 'Program Coordinator') { %>
+                  <a class="btn-portal-primary" href="/projects/<%= p.id %>">Review &amp; compare</a>
+                <% } else if (currentUser.role === 'Supervisor') { %>
+                  <a class="btn-portal-primary" href="/projects/<%= p.id %>">Monitor</a>
+                <% } else { %>
+                  <a class="btn-portal-outline" href="/projects/<%= p.id %>">Open</a>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>

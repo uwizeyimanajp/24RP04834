@@ -1,0 +1,43 @@
+<%- include('../partials/header', { pageTitle: 'Submit Proposal' }) %>
+<%- include('../partials/nav', { pageTitle: 'Submit Proposal', activeNav: 'submit-proposal' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-heading">Submit Proposal</h1>
+    <p class="page-subtitle">Provide your Final Year Project details for coordinator review and lexical overlap check.</p>
+  </div>
+  <a class="btn-portal-outline" href="/projects?mine=1">Back to My Projects</a>
+</div>
+
+<div class="portal-card" style="max-width: 880px;">
+  <div class="p-4">
+    <form action="/projects" method="POST">
+      <div class="mb-3">
+        <label class="form-label">Project Title</label>
+        <input class="form-control" name="title" required maxlength="255" placeholder="e.g. Web-Based Student Attendance Tracking Platform">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Abstract</label>
+        <textarea class="form-control" name="abstract" rows="4" required placeholder="Summarize your proposed project scope and expected outcomes..."></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Problem Statement</label>
+        <textarea class="form-control" name="problemStatement" rows="4" required placeholder="Describe the problem you are addressing..."></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Proposed Solution</label>
+        <textarea class="form-control" name="proposedSolution" rows="4" required placeholder="Explain the system or solution you plan to build..."></textarea>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Objectives</label>
+        <textarea class="form-control" name="objectives" rows="4" required placeholder="List the specific objectives of the project..."></textarea>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn-portal-primary px-4 py-2" type="submit">Submit Proposal</button>
+        <a href="/dashboard" class="btn-portal-outline px-4 py-2">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

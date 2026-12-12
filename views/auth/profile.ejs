@@ -1,0 +1,157 @@
+<%- include('../partials/header', { pageTitle: 'My Profile' }) %>
+<%- include('../partials/nav', { pageTitle: 'My Profile', activeNav: 'profile' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-heading">My Profile</h1>
+    <p class="page-subtitle">Update your account details, academic info, and password.</p>
+  </div>
+  <a class="btn-portal-outline" href="/dashboard">Back to Dashboard</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="portal-card p-4">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="sidebar-avatar" style="width: 52px; height: 52px; font-size: 20px; background: var(--navy); color: #fff;">
+          <%= profileUser.fullName ? profileUser.fullName.trim().charAt(0).toUpperCase() : 'U' %>
+        </div>
+        <div class="min-w-0">
+          <div class="fw-bold fs-6 text-truncate" style="color: var(--navy);"><%= profileUser.fullName %></div>
+          <div class="small text-muted text-truncate"><%= profileUser.email %></div>
+        </div>
+      </div>
+
+      <div class="border-top pt-3 d-flex flex-column gap-2 small">
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Role</span>
+          <span class="fw-semibold"><%= profileUser.Role ? profileUser.Role.name : '—' %></span>
+        </div>
+        <% if (profileUser.Student) { %>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Registration No.</span>
+            <span class="fw-semibold"><%= profileUser.Student.registrationNumber %></span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Department</span>
+            <span class="fw-semibold text-end"><%= profileUser.Student.Department ? profileUser.Student.Department.name : '—' %></span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Program</span>
+            <span class="fw-semibold text-end"><%= profileUser.Student.Option ? profileUser.Student.Option.name : '—' %></span>
+          </div>
+        <% } else if (profileUser.Supervisor) { %>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Staff Number</span>
+            <span class="fw-semibold"><%= profileUser.Supervisor.staffNumber %></span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Department</span>
+            <span class="fw-semibold text-end"><%= profileUser.Supervisor.Department ? profileUser.Supervisor.Department.name : '—' %></span>
+          </div>
+        <% } %>
+        <div class="d-flex justify-content-between">
+          <span class="text-muted">Member since</span>
+          <span class="fw-semibold"><%= new Date(profileUser.createdAt).toLocaleDateString('en-US') %></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="portal-card p-4">
+      <h2 class="portal-card-title mb-3">Profile Settings</h2>
+      <form action="/profile" method="POST">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label class="form-label">Full Name</label>
+            <input class="form-control" name="fullName" maxlength="150" required value="<%= profileUser.fullName %>">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Email Address</label>
+            <input class="form-control" type="email" name="email" maxlength="150" required value="<%= profileUser.email %>">
+          </div>
+
+          <% if (profileUser.Student) { %>
+            <div class="col-md-4">
+              <label class="form-label">Registration Number</label>
+              <input class="form-control" value="<%= profileUser.Student.registrationNumber %>" disabled>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Department</label>
+              <select class="form-select" id="profileDepartmentId" name="departmentId" required>
+                <% departments.forEach(d => { %>
+                  <option value="<%= d.id %>" <%= profileUser.Student.departmentId === d.id ? 'selected' : '' %>><%= d.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Academic Program / Option</label>
+              <select class="form-select" id="profileOptionId" name="optionId" required>
+                <% options.forEach(o => { %>
+                  <option value="<%= o.id %>" data-department="<%= o.departmentId %>" <%= profileUser.Student.optionId === o.id ? 'selected' : '' %>><%= o.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          <% } else if (profileUser.Supervisor) { %>
+            <div class="col-md-6">
+              <label class="form-label">Staff Number</label>
+              <input class="form-control" value="<%= profileUser.Supervisor.staffNumber %>" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Department</label>
+              <select class="form-select" name="departmentId" required>
+                <% departments.forEach(d => { %>
+                  <option value="<%= d.id %>" <%= profileUser.Supervisor.departmentId === d.id ? 'selected' : '' %>><%= d.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          <% } %>
+        </div>
+
+        <hr class="my-4">
+        <h3 class="portal-card-title mb-1">Change Password</h3>
+        <p class="small text-muted mb-3">Leave these fields blank if you want to keep your current password.</p>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label class="form-label">Current Password</label>
+            <input class="form-control" type="password" name="currentPassword" autocomplete="current-password">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">New Password</label>
+            <input class="form-control" type="password" name="newPassword" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Confirm New Password</label>
+            <input class="form-control" type="password" name="confirmPassword" minlength="8" autocomplete="new-password">
+          </div>
+        </div>
+
+        <button class="btn-portal-primary px-4 py-2" type="submit">Save Profile Changes</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<% if (profileUser.Student) { %>
+<script>
+  (function () {
+    const dept = document.getElementById('profileDepartmentId');
+    const opt = document.getElementById('profileOptionId');
+    if (!dept || !opt) return;
+    function filterOptions() {
+      [...opt.options].forEach(item => {
+        item.hidden = item.dataset.department !== dept.value;
+      });
+      if (opt.selectedOptions[0] && opt.selectedOptions[0].hidden) {
+        const firstVisible = [...opt.options].find(o => !o.hidden);
+        opt.value = firstVisible ? firstVisible.value : '';
+      }
+    }
+    dept.addEventListener('change', filterOptions);
+    filterOptions();
+  })();
+</script>
+<% } %>
+
+<%- include('../partials/footer') %>

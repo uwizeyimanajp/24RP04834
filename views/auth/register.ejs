@@ -1,0 +1,76 @@
+<%- include('../partials/header', { pageTitle: 'Student Registration' }) %>
+<div class="auth-wrap py-4">
+  <div class="auth-card auth-card-wide">
+    <div class="text-center mb-4">
+      <div class="brand-mark mx-auto">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+        </svg>
+      </div>
+      <div class="topbar-kicker mt-3">RP Musanze College</div>
+      <h2 class="mt-1 mb-1">Student Registration</h2>
+      <p class="text-muted small mb-0">Create your RP/FYP Portal account</p>
+    </div>
+    <% if (error) { %><div class="portal-alert-danger"><span><%= error %></span></div><% } %>
+    <form action="/register" method="POST">
+      <div class="mb-3">
+        <label class="form-label">Full Name</label>
+        <input class="form-control" name="fullName" maxlength="150" required>
+      </div>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Registration Number</label>
+          <input class="form-control" name="registrationNumber" placeholder="e.g. 24RP00001" required>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Email Address</label>
+          <input class="form-control" type="email" name="email" required>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Department</label>
+          <select class="form-select" id="departmentId" name="departmentId" required>
+            <option value="">Select department</option>
+            <% departments.forEach(d => { %><option value="<%= d.id %>"><%= d.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Academic Option / Program</label>
+          <select class="form-select" id="optionId" name="optionId" required>
+            <option value="">Select option</option>
+            <% options.forEach(o => { %><option value="<%= o.id %>" data-department="<%= o.departmentId %>"><%= o.name %></option><% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Password</label>
+          <input class="form-control" type="password" name="password" minlength="8" required>
+          <div class="form-text">At least 8 characters.</div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label">Confirm Password</label>
+          <input class="form-control" type="password" name="confirmPassword" minlength="8" required>
+        </div>
+      </div>
+      <button class="btn btn-primary w-100 py-2">Create Account</button>
+    </form>
+    <p class="text-center small mt-4 mb-0">Already registered? <a href="/login" class="fw-semibold">Sign in</a></p>
+  </div>
+</div>
+<script>
+const dept = document.getElementById('departmentId');
+const option = document.getElementById('optionId');
+function filterOptions() {
+  [...option.options].forEach((item, index) => {
+    if (index === 0) return;
+    item.hidden = item.dataset.department !== dept.value;
+  });
+  if (option.selectedOptions[0]?.hidden) option.value = '';
+}
+dept.addEventListener('change', filterOptions);
+filterOptions();
+</script>
+</body></html>

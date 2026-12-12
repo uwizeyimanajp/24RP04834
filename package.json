@@ -1,0 +1,28 @@
+{
+  "name": "rp-fyp-portal",
+  "version": "1.1.0",
+  "description": "RP Musanze College Final Year Project Portal",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "db:sync": "node scripts/sync-db.js",
+    "db:seed": "node scripts/seed.js",
+    "db:setup": "npm run db:sync && npm run db:seed"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-flash": "^0.1.1",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1",
+    "method-override": "^3.0.0",
+    "multer": "^2.5.0",
+    "mysql2": "^3.11.5",
+    "sequelize": "^6.37.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  }
+}

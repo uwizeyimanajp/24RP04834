@@ -1,0 +1,311 @@
+<%- include('../partials/header', { pageTitle: 'Project Workspace' }) %>
+<%- include('../partials/nav', { pageTitle: 'Project Workspace', activeNav: currentUser.role === 'Student' ? 'my-projects' : (currentUser.role === 'Supervisor' ? 'assigned-projects' : 'proposals') }) %>
+
+<div class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="project-code-text fw-semibold"><%= formatProjectCode(project) %></span>
+      <span class="status-pill status-<%= project.status %>"><%= formatStatusLabel(project.status) %></span>
+    </div>
+    <h1 class="page-heading"><%= project.title %></h1>
+    <p class="page-subtitle">
+      Submitted by <strong><%= project.Student && project.Student.User ? project.Student.User.fullName : '—' %></strong>
+      <% if (project.Student && project.Student.registrationNumber) { %>
+        (<%= project.Student.registrationNumber %>)
+      <% } %>
+      <% if (project.Student && project.Student.Department) { %>
+        · <%= project.Student.Department.name %>
+      <% } %>
+      <% if (project.Student && project.Student.Option) { %>
+        / <%= project.Student.Option.name %>
+      <% } %>
+      · <%= new Date(project.createdAt).toLocaleDateString('en-US') %>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <% if (canEditOrDelete) { %>
+      <a class="btn-portal-outline" href="/projects/<%= project.id %>/edit">Edit Proposal</a>
+      <form action="/projects/<%= project.id %>/delete" method="POST" onsubmit="return confirm('Delete this proposal permanently?');">
+        <button class="btn btn-sm btn-outline-danger px-3 py-2" style="border-radius:8px;font-weight:600;" type="submit">Delete Proposal</button>
+      </form>
+    <% } else if (canAdminDelete) { %>
+      <form action="/projects/<%= project.id %>/delete" method="POST" onsubmit="return confirm('Delete this project record permanently?');">
+        <button class="btn btn-sm btn-outline-danger px-3 py-2" style="border-radius:8px;font-weight:600;" type="submit">Delete Record</button>
+      </form>
+    <% } %>
+    <a class="btn-portal-outline" href="<%= currentUser.role === 'Student' ? '/projects?mine=1' : (currentUser.role === 'Supervisor' ? '/projects?assigned=1' : '/projects') %>">Back to list</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="portal-card p-4 mb-4">
+      <h2 class="portal-card-title mb-3">Proposal Content</h2>
+      <div class="mb-4">
+        <div class="text-uppercase small fw-bold text-muted mb-1">Abstract</div>
+        <p class="mb-0" style="white-space: pre-line;"><%= project.abstract %></p>
+      </div>
+      <div class="mb-4">
+        <div class="text-uppercase small fw-bold text-muted mb-1">Problem Statement</div>
+        <p class="mb-0" style="white-space: pre-line;"><%= project.problemStatement %></p>
+      </div>
+      <div class="mb-4">
+        <div class="text-uppercase small fw-bold text-muted mb-1">Proposed Solution</div>
+        <p class="mb-0" style="white-space: pre-line;"><%= project.proposedSolution %></p>
+      </div>
+      <div>
+        <div class="text-uppercase small fw-bold text-muted mb-1">Objectives</div>
+        <p class="mb-0" style="white-space: pre-line;"><%= project.objectives %></p>
+      </div>
+    </div>
+
+    <div class="portal-card mb-4">
+      <div class="portal-card-header">
+        <h2 class="portal-card-title">Existing Project Overlap Check</h2>
+        <% if (['Program Coordinator', 'Supervisor'].includes(currentUser.role)) { %>
+          <form action="/projects/<%= project.id %>/check-similarity" method="POST">
+            <button type="submit" class="btn-portal-outline">Check All Existing Projects</button>
+          </form>
+        <% } %>
+      </div>
+      <div class="px-4 pb-4">
+        <p class="small text-muted mb-3">
+          Basic unique-token Dice overlap against existing projects (20% threshold). This is a lexical indicator only and requires human review.
+        </p>
+        <% if (!similarities.length) { %>
+          <div class="p-3 rounded-3 bg-light text-muted small">
+            No existing projects met or exceeded the 20% lexical overlap threshold.
+          </div>
+        <% } else { %>
+          <div class="d-flex flex-column gap-3">
+            <% similarities.forEach(s => { %>
+              <div class="p-3 rounded-3 border">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+                  <% if (s.comparedProject) { %>
+                    <a href="/projects/<%= s.comparedProject.id %>" class="fw-semibold"><%= s.comparedProject.title %></a>
+                  <% } else { %>
+                    <strong>Archived Project</strong>
+                  <% } %>
+                  <span class="status-pill <%= s.score >= 50 ? 'status-rejected' : 'status-submitted' %>">
+                    <%= s.score %>% overlap
+                  </span>
+                </div>
+                <% if (s.comparedProject && s.comparedProject.Student && s.comparedProject.Student.User) { %>
+                  <div class="small text-muted mb-1">By <%= s.comparedProject.Student.User.fullName %></div>
+                <% } %>
+                <% if (s.matchingTerms) { %>
+                  <div class="small text-muted"><strong>Matching terms:</strong> <%= s.matchingTerms %></div>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (canViewPrivateSections) { %>
+      <div class="portal-card mb-4" id="final-work">
+        <div class="portal-card-header">
+          <h2 class="portal-card-title">Final Work &amp; Deliverables</h2>
+        </div>
+        <div class="px-4 pb-4">
+          <% if (canUploadFinalWork) { %>
+            <form action="/projects/<%= project.id %>/files" method="POST" enctype="multipart/form-data" class="p-3 rounded-3 bg-light border mb-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                  <label class="form-label small mb-1">Deliverable Type</label>
+                  <select class="form-select" name="fileType" required>
+                    <option value="Final Report">Final Dissertation / Report</option>
+                    <option value="Source Code">Source Code Archive</option>
+                    <option value="Presentation">Presentation Slides</option>
+                    <option value="Other Deliverable">Other Deliverable</option>
+                  </select>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label small mb-1">File (PDF, DOCX, PPTX, ZIP up to 25MB)</label>
+                  <input class="form-control" type="file" name="deliverable" required>
+                </div>
+                <div class="col-md-3">
+                  <button class="btn-portal-primary w-100 justify-content-center" type="submit">Upload File</button>
+                </div>
+              </div>
+            </form>
+          <% } else if (isOwner) { %>
+            <div class="p-3 rounded-3 bg-light text-muted small mb-3">
+              Final work submission becomes available once your proposal is approved by the Program Coordinator.
+            </div>
+          <% } %>
+
+          <% if (!project.ProjectFiles || !project.ProjectFiles.length) { %>
+            <p class="small text-muted mb-0">No final deliverables uploaded yet.</p>
+          <% } else { %>
+            <div class="d-flex flex-column gap-2">
+              <% project.ProjectFiles.forEach(f => { %>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 border rounded-3">
+                  <div>
+                    <div class="fw-semibold"><%= f.originalName %></div>
+                    <div class="small text-muted">
+                      <%= f.fileType %> · Uploaded by <%= f.uploader ? f.uploader.fullName : 'Student' %> · <%= new Date(f.createdAt).toLocaleDateString('en-US') %>
+                    </div>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <a class="btn-portal-outline" href="/projects/<%= project.id %>/files/<%= f.id %>/download">Download</a>
+                    <% if (currentUser.role === 'Admin' || f.uploadedBy === currentUser.id) { %>
+                      <form action="/projects/<%= project.id %>/files/<%= f.id %>/delete" method="POST" onsubmit="return confirm('Remove this file?');">
+                        <button class="btn btn-sm btn-outline-danger" style="border-radius:8px;" type="submit">Remove</button>
+                      </form>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="portal-card" id="messages">
+        <div class="portal-card-header">
+          <div>
+            <h2 class="portal-card-title">Supervisor Communication</h2>
+            <% if (assignedSupervisor && assignedSupervisor.User) { %>
+              <div class="small text-muted">Supervisor: <%= assignedSupervisor.User.fullName %></div>
+            <% } %>
+          </div>
+        </div>
+        <div class="px-4 pb-4">
+          <% if (!project.Messages || !project.Messages.length) { %>
+            <div class="p-3 rounded-3 bg-light text-muted small mb-3">
+              No messages yet. Use this thread for student–supervisor guidance and progress updates.
+            </div>
+          <% } else { %>
+            <div class="d-flex flex-column gap-3 mb-3">
+              <% project.Messages.forEach(m => {
+                const mine = m.senderId === currentUser.id;
+              %>
+                <div class="p-3 rounded-3 border <%= mine ? 'bg-light' : 'bg-white' %>">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div class="small fw-semibold">
+                      <%= m.sender ? m.sender.fullName : 'User' %>
+                      <% if (m.sender && m.sender.Role) { %>
+                        <span class="text-muted fw-normal">· <%= m.sender.Role.name %></span>
+                      <% } %>
+                    </div>
+                    <div class="small text-muted"><%= new Date(m.createdAt).toLocaleString('en-US') %></div>
+                  </div>
+                  <div style="white-space: pre-line;"><%= m.body %></div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <% if (canCommunicate) { %>
+            <form action="/projects/<%= project.id %>/messages" method="POST">
+              <div class="mb-2">
+                <textarea class="form-control" name="body" rows="3" required placeholder="Write a message regarding this project..."></textarea>
+              </div>
+              <button class="btn-portal-primary" type="submit">Send Message</button>
+            </form>
+          <% } else if (isOwner && !assignedSupervisor) { %>
+            <div class="small text-muted">
+              Messaging will be enabled once a supervisor is assigned by the Program Coordinator.
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="col-lg-4">
+    <% if (showSupervisorCard) { %>
+      <div class="portal-card p-4 mb-4">
+        <h2 class="portal-card-title mb-3">Assigned Supervisor</h2>
+        <% if (assignedSupervisor) { %>
+          <div class="mb-3">
+            <div class="fw-semibold"><%= assignedSupervisor.User ? assignedSupervisor.User.fullName : 'Supervisor' %></div>
+            <div class="small text-muted">
+              <%= assignedSupervisor.staffNumber %>
+              <% if (assignedSupervisor.Department) { %> · <%= assignedSupervisor.Department.name %><% } %>
+            </div>
+          </div>
+        <% } else { %>
+          <p class="small text-muted mb-3">No supervisor assigned yet.</p>
+        <% } %>
+
+        <% if (canAssignSupervisor) { %>
+          <form action="/projects/<%= project.id %>/assign" method="POST">
+            <label class="form-label small"><%= assignedSupervisor ? 'Reassign Supervisor' : 'Assign Supervisor' %></label>
+            <div class="d-flex gap-2">
+              <select class="form-select" name="supervisorId" required>
+                <option value="">Select supervisor</option>
+                <% supervisors.forEach(s => { %>
+                  <option value="<%= s.id %>" <%= assignedSupervisor && assignedSupervisor.id === s.id ? 'selected' : '' %>>
+                    <%= s.User ? s.User.fullName : s.staffNumber %> (<%= s.Department ? s.Department.name : 'Staff' %>)
+                  </option>
+                <% }) %>
+              </select>
+              <button class="btn-portal-primary" type="submit">Assign</button>
+            </div>
+          </form>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (canReviewDecision) { %>
+      <div class="portal-card p-4 mb-4">
+        <h2 class="portal-card-title mb-3"><%= isCoordinator ? 'Review Decision' : 'Proposal & Progress Review' %></h2>
+        <form action="/projects/<%= project.id %>/review" method="POST">
+          <div class="mb-3">
+            <label class="form-label">Status</label>
+            <select class="form-select" name="status" required>
+              <% const statusChoices = isCoordinator
+                ? ['submitted', 'under_review', 'changes_requested', 'approved', 'rejected', 'completed']
+                : ['under_review', 'changes_requested', 'completed']; %>
+              <% if (!isCoordinator && !statusChoices.includes(project.status)) { %>
+                <option value="" selected><%= formatStatusLabel(project.status) %> (keep current)</option>
+              <% } %>
+              <% statusChoices.forEach(s => { %>
+                <option value="<%= s %>" <%= project.status === s ? 'selected' : '' %>><%= formatStatusLabel(s) %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Feedback / Comments</label>
+            <textarea class="form-control" name="comments" rows="4" placeholder="Add review or progress monitoring notes..."></textarea>
+          </div>
+          <button class="btn-portal-primary w-100 justify-content-center py-2" type="submit">Save Review</button>
+        </form>
+      </div>
+    <% } %>
+
+    <% if (canViewPrivateSections) { %>
+      <div class="portal-card p-4">
+        <h2 class="portal-card-title mb-3">Review History</h2>
+        <% if (!project.ProjectReviews || !project.ProjectReviews.length) { %>
+          <p class="small text-muted mb-0">No review notes recorded yet.</p>
+        <% } else { %>
+          <div class="d-flex flex-column gap-3">
+            <% project.ProjectReviews.forEach(r => { %>
+              <div class="border-bottom pb-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="status-pill status-<%= r.decision === 'pending' ? 'under_review' : r.decision %>"><%= formatStatusLabel(r.decision) %></span>
+                  <span class="small text-muted"><%= new Date(r.createdAt).toLocaleDateString('en-US') %></span>
+                </div>
+                <div class="small fw-semibold">
+                  <%= r.reviewer ? r.reviewer.fullName : 'Reviewer' %>
+                  <% if (r.reviewer && r.reviewer.Role) { %>
+                    <span class="text-muted fw-normal">· <%= r.reviewer.Role.name %></span>
+                  <% } %>
+                </div>
+                <% if (r.comments) { %>
+                  <div class="small text-muted mt-1"><%= r.comments %></div>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

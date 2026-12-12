@@ -1,0 +1,345 @@
+<%- include('../partials/header', { pageTitle: 'Users' }) %>
+<%- include('../partials/nav', { pageTitle: 'Users', activeNav: 'users' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-heading">Users</h1>
+    <p class="page-subtitle">Create and manage Admin, Program Coordinator, Supervisor, and Student accounts.</p>
+  </div>
+  <button type="button" class="btn-portal-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    <span>Create User</span>
+  </button>
+</div>
+
+<div class="row g-3 mb-4">
+  <% [
+    ['All Users', counts.total, ''],
+    ['Coordinators', counts['Program Coordinator'], 'Program Coordinator'],
+    ['Supervisors', counts.Supervisor, 'Supervisor'],
+    ['Students', counts.Student, 'Student']
+  ].forEach(c => { %>
+    <div class="col-6 col-xl-3">
+      <a href="<%= c[2] ? '/users?role=' + encodeURIComponent(c[2]) : '/users' %>" class="text-decoration-none">
+        <div class="stat-card">
+          <div class="stat-card-top">
+            <span class="stat-label"><%= c[0] %></span>
+          </div>
+          <div class="stat-number"><%= c[1] %></div>
+        </div>
+      </a>
+    </div>
+  <% }) %>
+</div>
+
+<div class="portal-card">
+  <div class="p-3 px-4 border-bottom bg-white">
+    <form action="/users" method="GET" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input class="form-control" id="usersSearchInput" type="search" name="q" value="<%= search %>" placeholder="Auto-search by name, email, registration or staff number...">
+      </div>
+      <div class="col-md-4">
+        <select class="form-select" name="role" onchange="this.form.submit()">
+          <option value="">All roles</option>
+          <% roles.forEach(r => { %>
+            <option value="<%= r.name %>" <%= roleFilter === r.name ? 'selected' : '' %>><%= r.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button class="btn-portal-primary" type="submit">Filter</button>
+        <a class="btn-portal-outline" href="/users">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <% if (!users.length) { %>
+    <div class="p-4 text-muted">No matching users found.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="portal-table" data-search-input="#usersSearchInput" data-page-size="10">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>ID / Department</th>
+            <th>Joined</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(u => {
+            const rName = u.Role ? u.Role.name : '';
+          %>
+            <tr>
+              <td><span class="project-title-text"><%= u.fullName %></span></td>
+              <td><%= u.email %></td>
+              <td>
+                <span class="status-pill <%= rName === 'Admin' ? 'status-under_review' : (rName === 'Student' ? 'status-approved' : (rName === 'Supervisor' ? 'status-changes_requested' : 'status-submitted')) %>">
+                  <%= rName || '—' %>
+                </span>
+              </td>
+              <td>
+                <% if (u.Student) { %>
+                  <div><%= u.Student.registrationNumber %></div>
+                  <div class="project-code-text">
+                    <%= u.Student.Department ? u.Student.Department.name : '' %><%= u.Student.Option ? ' · ' + u.Student.Option.name : '' %>
+                  </div>
+                <% } else if (u.Supervisor) { %>
+                  <div><%= u.Supervisor.staffNumber %></div>
+                  <div class="project-code-text"><%= u.Supervisor.Department ? u.Supervisor.Department.name : '' %></div>
+                <% } else { %>
+                  <span class="text-muted"><%= rName === 'Program Coordinator' ? 'Coordinator account' : 'Administrator account' %></span>
+                <% } %>
+              </td>
+              <td><%= new Date(u.createdAt).toLocaleDateString('en-US') %></td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-2">
+                  <button
+                    type="button"
+                    class="btn-portal-outline edit-user-btn"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editUserModal"
+                    data-id="<%= u.id %>"
+                    data-fullname="<%= u.fullName %>"
+                    data-email="<%= u.email %>"
+                    data-role="<%= rName %>"
+                    data-staffnumber="<%= u.Supervisor ? u.Supervisor.staffNumber : '' %>"
+                    data-supdept="<%= u.Supervisor ? u.Supervisor.departmentId : '' %>"
+                    data-regnumber="<%= u.Student ? u.Student.registrationNumber : '' %>"
+                    data-studept="<%= u.Student ? u.Student.departmentId : '' %>"
+                    data-stuopt="<%= u.Student ? u.Student.optionId : '' %>"
+                  >Edit</button>
+                  <% if (u.id !== currentUser.id) { %>
+                    <form action="/users/<%= u.id %>/delete" method="POST" onsubmit="return confirm('Delete user <%= u.fullName %> and any linked profile records?');">
+                      <button type="submit" class="btn btn-sm btn-outline-danger" style="border-radius:8px;padding:6px 12px;font-weight:600;">Delete</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow" style="border-radius: 14px;">
+      <form action="/users" method="POST">
+        <div class="modal-header border-bottom px-4 py-3">
+          <h5 class="modal-title fw-bold" style="color: var(--navy);">Create New Account</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Account Role</label>
+              <select class="form-select" name="roleId" id="createRoleSelect" required>
+                <% roles.forEach(r => { %>
+                  <option value="<%= r.id %>" data-rolename="<%= r.name %>" <%= r.name === 'Supervisor' ? 'selected' : '' %>><%= r.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Full Name</label>
+              <input class="form-control" name="fullName" maxlength="150" required placeholder="e.g. Dr. Jean Bosco">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email Address</label>
+              <input class="form-control" type="email" name="email" required placeholder="name@rpmusanze.rp">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Temporary Password</label>
+              <input class="form-control" type="password" name="password" minlength="8" required placeholder="At least 8 characters">
+            </div>
+
+            <!-- Supervisor Fields -->
+            <div class="col-md-6 create-supervisor-field">
+              <label class="form-label">Staff Number</label>
+              <input class="form-control" name="staffNumber" id="createStaffNumber" placeholder="e.g. STAFF002">
+            </div>
+            <div class="col-md-6 create-dept-field">
+              <label class="form-label">Department</label>
+              <select class="form-select" name="departmentId" id="createDeptSelect">
+                <option value="">Select department</option>
+                <% departments.forEach(d => { %>
+                  <option value="<%= d.id %>"><%= d.name %></option>
+                <% }) %>
+              </select>
+            </div>
+
+            <!-- Student Fields -->
+            <div class="col-md-4 create-student-field d-none">
+              <label class="form-label">Registration Number</label>
+              <input class="form-control" name="registrationNumber" id="createRegNumber" placeholder="e.g. 24RP00002">
+            </div>
+            <div class="col-md-8 create-student-field d-none">
+              <label class="form-label">Academic Program / Option</label>
+              <select class="form-select" name="optionId" id="createOptionSelect">
+                <option value="">Select program / option</option>
+                <% options.forEach(o => { %>
+                  <option value="<%= o.id %>" data-department="<%= o.departmentId %>"><%= o.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top px-4 py-3">
+          <button type="button" class="btn-portal-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-portal-primary">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow" style="border-radius: 14px;">
+      <form id="editUserForm" method="POST">
+        <div class="modal-header border-bottom px-4 py-3">
+          <h5 class="modal-title fw-bold" style="color: var(--navy);">Edit User Account</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full Name</label>
+              <input class="form-control" name="fullName" id="editFullName" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email Address</label>
+              <input class="form-control" type="email" name="email" id="editEmail" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Role</label>
+              <input class="form-control" id="editRoleReadonly" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Reset Password (optional)</label>
+              <input class="form-control" type="password" name="password" minlength="8" placeholder="Leave blank to keep current password">
+            </div>
+
+            <div class="col-md-6 edit-supervisor-field d-none">
+              <label class="form-label">Staff Number</label>
+              <input class="form-control" name="staffNumber" id="editStaffNumber">
+            </div>
+            <div class="col-md-6 edit-student-field d-none">
+              <label class="form-label">Registration Number</label>
+              <input class="form-control" name="registrationNumber" id="editRegNumber">
+            </div>
+            <div class="col-md-6 edit-dept-field d-none">
+              <label class="form-label">Department</label>
+              <select class="form-select" name="departmentId" id="editDeptSelect">
+                <option value="">Select department</option>
+                <% departments.forEach(d => { %>
+                  <option value="<%= d.id %>"><%= d.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="col-md-6 edit-student-field d-none">
+              <label class="form-label">Academic Program / Option</label>
+              <select class="form-select" name="optionId" id="editOptionSelect">
+                <option value="">Select program / option</option>
+                <% options.forEach(o => { %>
+                  <option value="<%= o.id %>" data-department="<%= o.departmentId %>"><%= o.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top px-4 py-3">
+          <button type="button" class="btn-portal-outline" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn-portal-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const roleSelect = document.getElementById('createRoleSelect');
+    const deptSelect = document.getElementById('createDeptSelect');
+    const optSelect = document.getElementById('createOptionSelect');
+    const staffInput = document.getElementById('createStaffNumber');
+    const regInput = document.getElementById('createRegNumber');
+
+    function filterOptionList(deptEl, optEl) {
+      [...optEl.options].forEach((opt, idx) => {
+        if (idx === 0) return;
+        opt.hidden = opt.dataset.department !== deptEl.value;
+      });
+      if (optEl.selectedOptions[0] && optEl.selectedOptions[0].hidden) {
+        optEl.value = '';
+      }
+    }
+
+    function syncCreateFields() {
+      const roleName = roleSelect.selectedOptions[0]?.dataset.rolename || '';
+      const isSup = roleName === 'Supervisor';
+      const isStu = roleName === 'Student';
+
+      document.querySelectorAll('.create-supervisor-field').forEach(el => el.classList.toggle('d-none', !isSup));
+      document.querySelectorAll('.create-student-field').forEach(el => el.classList.toggle('d-none', !isStu));
+      document.querySelectorAll('.create-dept-field').forEach(el => el.classList.toggle('d-none', !(isSup || isStu)));
+
+      staffInput.required = isSup;
+      deptSelect.required = isSup || isStu;
+      regInput.required = isStu;
+      optSelect.required = isStu;
+      filterOptionList(deptSelect, optSelect);
+    }
+
+    roleSelect.addEventListener('change', syncCreateFields);
+    deptSelect.addEventListener('change', () => filterOptionList(deptSelect, optSelect));
+    syncCreateFields();
+
+    const editForm = document.getElementById('editUserForm');
+    const editDept = document.getElementById('editDeptSelect');
+    const editOpt = document.getElementById('editOptionSelect');
+    const editStaff = document.getElementById('editStaffNumber');
+    const editReg = document.getElementById('editRegNumber');
+
+    editDept.addEventListener('change', () => filterOptionList(editDept, editOpt));
+
+    document.querySelectorAll('.edit-user-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const d = btn.dataset;
+        editForm.action = '/users/' + d.id + '/update';
+        document.getElementById('editFullName').value = d.fullname || '';
+        document.getElementById('editEmail').value = d.email || '';
+        document.getElementById('editRoleReadonly').value = d.role || '';
+
+        const isSup = d.role === 'Supervisor';
+        const isStu = d.role === 'Student';
+
+        document.querySelectorAll('.edit-supervisor-field').forEach(el => el.classList.toggle('d-none', !isSup));
+        document.querySelectorAll('.edit-student-field').forEach(el => el.classList.toggle('d-none', !isStu));
+        document.querySelectorAll('.edit-dept-field').forEach(el => el.classList.toggle('d-none', !(isSup || isStu)));
+
+        editStaff.required = isSup;
+        editReg.required = isStu;
+        editDept.required = isSup || isStu;
+        editOpt.required = isStu;
+
+        editStaff.value = d.staffnumber || '';
+        editReg.value = d.regnumber || '';
+        editDept.value = isSup ? (d.supdept || '') : (isStu ? (d.studept || '') : '');
+        filterOptionList(editDept, editOpt);
+        editOpt.value = isStu ? (d.stuopt || '') : '';
+      });
+    });
+  })();
+</script>
+
+<%- include('../partials/footer') %>

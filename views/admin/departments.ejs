@@ -1,0 +1,138 @@
+<%- include('../partials/header', { pageTitle: 'Departments & Programs' }) %>
+<%- include('../partials/nav', { pageTitle: 'Departments & Programs', activeNav: 'departments' }) %>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-heading">Departments &amp; Programs</h1>
+    <p class="page-subtitle">Manage academic departments and option programs across RP Musanze College.</p>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-5">
+    <div class="portal-card p-4 h-100">
+      <h2 class="portal-card-title mb-3">Add Department</h2>
+      <form action="/departments" method="POST" class="d-flex gap-2">
+        <input class="form-control" name="name" required maxlength="120" placeholder="e.g. Civil Engineering">
+        <button class="btn-portal-primary" type="submit">Add</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="portal-card p-4 h-100">
+      <h2 class="portal-card-title mb-3">Add Program / Academic Option</h2>
+      <form action="/programs" method="POST" class="row g-2">
+        <div class="col-sm-5">
+          <select class="form-select" name="departmentId" required>
+            <option value="">Select department</option>
+            <% departments.forEach(d => { %>
+              <option value="<%= d.id %>"><%= d.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-sm-5">
+          <input class="form-control" name="name" required maxlength="120" placeholder="e.g. Network &amp; Systems">
+        </div>
+        <div class="col-sm-2">
+          <button class="btn-portal-primary w-100 justify-content-center" type="submit">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="portal-card mb-4">
+  <div class="portal-card-header">
+    <h2 class="portal-card-title">Departments (<%= departments.length %>)</h2>
+  </div>
+  <% if (!departments.length) { %>
+    <div class="p-4 text-muted">No departments configured yet.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="portal-table" data-page-size="10" data-search-placeholder="Search departments...">
+        <thead>
+          <tr>
+            <th>Department</th>
+            <th>Programs</th>
+            <th>Students</th>
+            <th>Supervisors</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% departments.forEach(d => { %>
+            <tr>
+              <td>
+                <form action="/departments/<%= d.id %>/update" method="POST" class="d-flex gap-2 align-items-center" style="max-width: 340px;">
+                  <input class="form-control form-control-sm" name="name" value="<%= d.name %>" required>
+                  <button class="btn-portal-outline" type="submit">Save</button>
+                </form>
+              </td>
+              <td><%= d.Options ? d.Options.length : 0 %></td>
+              <td><%= d.Students ? d.Students.length : 0 %></td>
+              <td><%= d.Supervisors ? d.Supervisors.length : 0 %></td>
+              <td class="text-end">
+                <form action="/departments/<%= d.id %>/delete" method="POST" onsubmit="return confirm('Delete department <%= d.name %>?');">
+                  <button class="btn btn-sm btn-outline-danger" style="border-radius:8px;" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="portal-card">
+  <div class="portal-card-header">
+    <h2 class="portal-card-title">Academic Programs / Options (<%= allOptions.length %>)</h2>
+  </div>
+  <% if (!allOptions.length) { %>
+    <div class="p-4 text-muted">No programs configured yet.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="portal-table" data-page-size="10" data-search-placeholder="Search programs or departments...">
+        <thead>
+          <tr>
+            <th>Program Name</th>
+            <th>Department</th>
+            <th>Enrolled Students</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% allOptions.forEach(o => { %>
+            <tr>
+              <td colspan="2">
+                <form action="/programs/<%= o.id %>/update" method="POST" class="row g-2 align-items-center">
+                  <div class="col-md-5">
+                    <input class="form-control form-control-sm" name="name" value="<%= o.name %>" required>
+                  </div>
+                  <div class="col-md-5">
+                    <select class="form-select form-select-sm" name="departmentId" required>
+                      <% departments.forEach(d => { %>
+                        <option value="<%= d.id %>" <%= o.departmentId === d.id ? 'selected' : '' %>><%= d.name %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="col-md-2">
+                    <button class="btn-portal-outline" type="submit">Save</button>
+                  </div>
+                </form>
+              </td>
+              <td><%= o.Students ? o.Students.length : 0 %></td>
+              <td class="text-end">
+                <form action="/programs/<%= o.id %>/delete" method="POST" onsubmit="return confirm('Delete program <%= o.name %>?');">
+                  <button class="btn btn-sm btn-outline-danger" style="border-radius:8px;" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>
